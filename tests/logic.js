@@ -22,4 +22,6 @@ undoMax(p);assert.equal(p.reg,17);assert.equal(p.pending,0);
 addMax(p,12,'2027-01-10');assert.equal(offers(p).length,3);assert(offers(p).every(e=>e.t!==3&&e.t!==4));
 addExtra(p,'dia');assert.equal(p.pending,0);
 assert.deepStrictEqual(log('2027-01-10',p.reg),[]);assert.deepStrictEqual(log('2027-01-10',6,'dia'),['day']);
+assert(!LIVE.some(e=>e.id==='mil'));p=mk(12);p.extras=[{id:'mil',g:6},{id:'dia',g:6}];let dd={entries:[],goals:{reg:18,mil:6,dia:6}};
+assert(retire(p,dd));assert.equal(p.extras.length,1);assert.equal(p.pending,1);assert(!('mil'in dd.goals));assert(!retire(p,dd));assert(!offers(p).some(e=>e.id==='mil'));
 console.log('ok');`);
