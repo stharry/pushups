@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8">
+<title>אפליקציית שכיבות סמיכה</title>
+<meta name="claude:search" content="A Hebrew push-up training app. Each person answers a short questionnaire, gets a daily and weekly push-up goal, logs sets by typing or tapping, and sees progress as lanes on a running track. Includes 12 levels, streaks, celebrations and a library of 16 push-up types. Also known as a push-up tracker or fitness habit tracker.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#d9411e"><meta name="apple-mobile-web-app-title" content="שכיבות סמיכה">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Karantina:wght@700&family=Rubik:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--track:light-dark(#d9411e,#8f2710);--lane:light-dark(#c23614,#7a1f0b);--line:light-dark(#ffffff,#f3d9cf);--bg:light-dark(#fff,#1b1412);--ink:light-dark(#241613,#f8eeea);--soft:light-dark(#f6ebe6,#2b201d);--mute:light-dark(#6f574f,#c2a9a0);--sun:#ffd21f;--on:#241613;--red:light-dark(#b92f0f,#ff8f70)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,Arial,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:Karantina,Rubik,Arial,sans-serif;font-weight:700;line-height:1;margin:0}
+h1{font-size:clamp(44px,13vw,64px)}h2{font-size:36px}h3{font-size:27px}p{margin:0}
+.in{max-width:680px;margin:0 auto;padding:0 16px}
+#app{padding-bottom:104px}
+button,input,select{font:inherit;color:inherit}
+button{min-height:44px;border:0;border-radius:10px;padding:8px 16px;background:var(--soft);cursor:pointer;font-weight:500}
+button.go{background:var(--sun);color:var(--on);font-weight:700}
+button.txt{background:none;text-decoration:underline;padding-inline:4px}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px;box-shadow:0 0 0 2px var(--on)}
+input[type=text],input[type=number],select{min-height:48px;width:100%;border:2px solid var(--mute);border-radius:10px;background:var(--bg);padding:8px 12px;font-size:17px}
+label{display:block;font-weight:500}
+.top{background:var(--track);color:#fff;padding:calc(14px + env(safe-area-inset-top,0px)) 0 0}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.who{background:rgb(0 0 0/.22);color:#fff;max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lvl{text-align:end;line-height:1.25}.lvl b{display:block;font:700 27px/1 Karantina,Rubik,sans-serif}
+.score{display:flex;align-items:end;justify-content:space-between;gap:12px;padding:18px 0 14px}
+.score .big{font-size:clamp(96px,30vw,148px);line-height:.78}
+.score .of{font-size:18px;padding-bottom:2px}
+.fire{background:var(--sun);color:var(--on);border-radius:12px;padding:8px 14px;text-align:center;flex:none;font-size:14px;line-height:1.2}.fire b{display:block;font:700 46px/.9 Karantina,Rubik,sans-serif}
+.lanes{border-top:3px solid var(--line)}
+.lane{position:relative;border-bottom:3px solid var(--line);background:var(--lane);display:flex;align-items:center;min-height:62px;overflow:hidden}
+.lane i{position:absolute;inset-block:0;inset-inline-start:0;background:var(--track);filter:brightness(1.12);transition:width .5s}
+.lane.ok i{background:var(--sun);filter:none}.lane.ok{color:var(--on)}
+.lane .in{position:relative;width:100%;display:flex;align-items:center;gap:8px}
+.lane b{flex:1;font-size:18px}.lane span{font:700 30px/1 Karantina,Rubik,sans-serif;direction:ltr;unicode-bidi:isolate}
+.lane button{background:rgb(0 0 0/.26);color:#fff;padding:6px 12px;flex:none;font-weight:700}
+.sec{padding:26px 0 0}.sec h2,.sec h3{margin-bottom:12px}.in.sec,.in.score{padding-inline:16px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row.n{flex-wrap:nowrap}.row>.g{flex:1}
+.note{color:var(--mute);font-size:15px}
+.ban{background:var(--sun);color:var(--on);padding:12px 0}.ban .in{display:flex;align-items:center;justify-content:space-between;gap:12px}.ban button{background:var(--on);color:#fff;flex:none}
+ul{list-style:none;margin:0;padding:0}li{border-bottom:1px solid var(--soft);padding:8px 0}
+.meter{height:20px;background:var(--soft);border-radius:4px;overflow:hidden;margin:8px 0}.meter i{display:block;height:100%;background:var(--track)}
+nav{position:fixed;inset:auto 0 0;background:var(--on);z-index:5;padding-bottom:env(safe-area-inset-bottom,0px)}
+nav div{display:flex;max-width:680px;margin:auto}nav button{flex:1;background:none;color:#e9d6cf;border-radius:0;min-height:58px;padding:4px}nav button[aria-current=page]{background:var(--sun);color:var(--on);font-weight:700}
+dialog{border:0;border-radius:18px;padding:22px;width:min(92vw,440px);background:var(--bg);color:var(--ink);max-height:88vh;overflow:auto}dialog::backdrop{background:rgb(30 10 5/.65)}
+dialog form,.f{display:grid;gap:14px}
+.pick{display:grid;gap:8px}.pick button{text-align:start;padding:12px 14px}.pick small{display:block;color:var(--mute);font-weight:400;font-size:14px}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.days button{padding:0}
+[aria-pressed=true]{background:var(--track);color:#fff}[aria-pressed=true] small{color:#fff}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 14px}.stats b{display:block;font:700 56px/.9 Karantina,Rubik,sans-serif;color:var(--red)}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:end;height:150px;text-align:center;font-size:14px}.week div{display:flex;flex-direction:column;justify-content:end;height:100%}.week i{display:block;background:var(--track);border-radius:4px 4px 0 0;min-height:3px}.week .ok i{background:var(--sun)}
+.steps li{display:flex;justify-content:space-between;border:0;padding:7px 12px;border-radius:8px}.steps .done{color:var(--mute)}.steps .now{background:var(--sun);color:var(--on);font-weight:700}
+.lib li{padding:16px 0}.lib .tag{color:var(--red);font-weight:500;font-size:14px}
+.vid{margin-top:10px}.vid video{display:block;width:100%;max-height:60vh;border-radius:10px;background:#000;margin-bottom:8px}
+.hero{background:var(--track);color:#fff;padding:calc(26px + env(safe-area-inset-top,0px)) 0 0}.hero svg,.party svg{display:block;width:100%;max-width:440px;margin:auto}
+.party{position:fixed;inset:0;z-index:20;background:var(--sun);color:var(--on);display:grid;place-content:center;justify-items:center;text-align:center;gap:16px;padding:24px;overflow:hidden}.party[hidden]{display:none}
+.party h2{font-size:clamp(60px,19vw,110px);line-height:.85}.party p{font-size:19px;max-width:22em}.party>:not(s){position:relative;z-index:1}.party button{background:var(--on);color:#fff;min-width:170px}
+.party s{position:absolute;top:-30px;width:11px;height:24px;animation:fall 2.6s linear infinite}
+@keyframes fall{to{transform:translateY(112vh) rotate(720deg)}}
+.err{color:var(--red);font-weight:500}
+@media(prefers-reduced-motion:reduce){.party s{display:none}.lane i{transition:none}}
+</style></head><body>
+<main id="app"><div class="in sec"><p id="boot">טוען…</p></div></main>
+<nav id="nav" hidden aria-label="ניווט"><div><button data-a="tab" data-v="today">היום</button><button data-a="tab" data-v="stats">התקדמות</button><button data-a="tab" data-v="lib">תרגילים</button><button data-a="tab" data-v="set">הגדרות</button></div></nav>
+<dialog id="dlg"></dialog><div id="party" class="party" role="alertdialog" aria-live="assertive" hidden></div>
+<script src="logic.js"></script>
+<script>{
+const $=s=>document.querySelector(s),app=$('#app'),dlg=$('#dlg'),party=$('#party');
+const E=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const DAYS=['א׳','ב׳','ג׳','ד׳','ה׳','ו׳','ש׳'],today=()=>iso(new Date());
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const fig=(c,g)=>{const a=(at,v)=>still?'':`<animate attributeName="${at}" values="${v}" dur="1.8s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".4 0 .6 1;.4 0 .6 1"/>`;
+return`<svg viewBox="0 0 260 112" aria-hidden="true"><rect y="98" width="260" height="14" fill="${g}"/><g fill="none" stroke="${c}" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="11" d="M72 48L70 72L72 94">${a('d','M72 48L70 72L72 94;M76 78L50 72L72 94;M72 48L70 72L72 94')}</path><path stroke-width="19" d="M76 48L142 68L222 89">${a('d','M76 48L142 68L222 89;M80 78L146 82L222 89;M76 48L142 68L222 89')}</path><path stroke-width="10" d="M224 90L230 84"/></g><circle r="14" cx="50" cy="34" fill="${c}">${a('cx','50;54;50')}${a('cy','34;66;34')}</circle></svg>`};
+
+/* שמירה: מסד הנתונים של הדף. בלי מסד, שמירה בדפדפן הזה בלבד */
+let db=null,mode='local';const K='pushups-v1';
+const local=()=>{try{return JSON.parse(localStorage.getItem(K))||{}}catch{return{}}};
+const S={people:{},days:{},id:null,tab:'today',draft:''};
+let chain=Promise.resolve(),failed=false;
+const save=(path,val)=>{const v=val&&JSON.parse(JSON.stringify(val));
+  if(mode==='db')chain=chain.then(()=>v?db.doc(path).set(v):db.doc(path).delete()).then(()=>{if(failed){failed=false;draw()}},()=>{failed=true;draw()});
+  else{const o=local();v?o[path]=v:delete o[path];try{localStorage.setItem(K,JSON.stringify(o))}catch{failed=true}}};
+const saveP=()=>save('people/'+S.id,P()),saveD=()=>save(`people/${S.id}/days/${today()}`,S.days[today()]);
+const P=()=>S.people[S.id];
+async function readAll(path){
+  if(mode==='db'){const s=await db.collection(path).get();if(!s.docs.length&&s.metadata?.fromCache)throw Error('cache');return Object.fromEntries(s.docs.map(d=>[d.id,JSON.parse(JSON.stringify(d.data()))]))}
+  const n=path.split('/').length+1;return Object.fromEntries(Object.entries(local()).filter(([k])=>k.startsWith(path+'/')&&k.split('/').length===n).map(([k,v])=>[k.split('/').pop(),v]))}
+const timed=p=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(Error('time')),10000))]);
+async function openP(id){S.days=await timed(readAll(`people/${id}/days`));S.id=id;try{localStorage.setItem(K+'-who',id)}catch{}tick()}
+async function load(){
+  S.people=await timed(readAll('people'));let w=S.id;try{w??=localStorage.getItem(K+'-who')}catch{}
+  const ids=Object.keys(S.people);if(S.people[w])return openP(w);if(ids.length===1)return openP(ids[0]);S.id=null;draw()}
+const oops=()=>{app.innerHTML=`<div class="in sec f"><h2>לא הצלחנו לטעון את הנתונים</h2><p>מה ששמרתם לא נמחק. בדקו את החיבור לאינטרנט ונסו שוב.</p><button class="go" data-a="retry">לנסות שוב</button></div>`;$('#nav').hidden=true};
+let msg='',ask=null;
+const alone=matchMedia('(display-mode:standalone)').matches||navigator.standalone===true,ios=/iPhone|iPad/.test(navigator.userAgent);
+const hush=()=>{try{return localStorage.getItem(K+'-hush')}catch{return 1}};
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e});
+navigator.serviceWorker?.register('sw.js').catch(()=>{});navigator.storage?.persist?.();
+function tick(){if(!P())return draw();const r=roll(P(),S.days,today());if(r.changed){if(r.saved)msg='ההצלה החודשית שמרה לך על הסטריק!';else if(r.lost)msg=`הסטריק של ${r.lost} נגמר. היום מתחילים חדש.`;else if(r.up)msg='שבוע מוצלח! המטרות עלו קצת.';saveP()}draw()}
+
+/* מסכים */
+let q=null,modeTo=null;
+const dayBtns=r=>`<div class="days">${DAYS.map((d,i)=>`<button type="button" data-a="rest" data-v="${i}" aria-pressed="${r.includes(i)}">${d}</button>`).join('')}</div>`;
+const pressRest=(r,i)=>{r=r.includes(i)?r.filter(x=>x!==i):[...r,i];return r.slice(-2)};
+function start(){const has=Object.keys(S.people).length;q??={rest:[1,5]};
+  app.innerHTML=`<header class="hero"><div class="in"><h1>${has?'עוד מתאמן מצטרף':'על הרצפה, יוצאים לדרך'}</h1></div>${fig('#fff','#7a1f0b')}</header>
+  ${alone?'':'<div class="ban"><div class="in"><b>קודם מוסיפים למסך הבית, ואז ממלאים שם.</b><button data-a="install">איך?</button></div></div>'}<form class="in sec f" id="quiz"><label>איך קוראים לך?<input type="text" id="qname" maxlength="20" autocomplete="off" required value="${E(q.name)}"></label>
+  <div><label id="lk">איך עושים שכיבות סמיכה?</label><div class="row n" role="group" aria-labelledby="lk"><button type="button" class="g" data-a="knees" data-v="0" aria-pressed="${!q.knees}">רגילות</button><button type="button" class="g" data-a="knees" data-v="1" aria-pressed="${!!q.knees}">על הברכיים</button></div></div>
+  <label>כמה אפשר לעשות ברצף?<input type="number" id="qmax" min="0" max="1000" inputmode="numeric" required value="${E(q.max)}"></label>
+  <label>מה המטרה שלך?<select id="qgoal">${['להגיע למספר גבוה ברצף','ללמוד תרגילים קשים','להתאמן באופן קבוע','ליהנות'].map(g=>`<option${q.goal===g?' selected':''}>${g}</option>`).join('')}</select></label>
+  <div><label>בחירת 2 ימי מנוחה</label>${dayBtns(q.rest)}</div>
+  <p class="err" id="qerr" role="alert"></p><button class="go">להתחיל</button>${has?'<button type="button" data-a="cancelq">חזרה</button>':''}</form>`}
+function who(){app.innerHTML=`<header class="hero"><div class="in"><h1>מי מתאמן עכשיו?</h1></div>${fig('#fff','#7a1f0b')}</header><div class="in sec pick">${Object.entries(S.people).map(([i,p])=>`<button data-a="open" data-v="${E(i)}"><b>${E(p.name)}</b><small>${LEVELS[levelOf(best(p))-1][1]}</small></button>`).join('')}<button class="go" data-a="newp">הוספת מתאמן</button></div>`}
+const dayGoals=()=>{const d=S.days[today()];return met(d)?d.goals:goalsOf(P())};
+function head(){const p=P(),l=levelOf(best(p));return`<div class="in bar"><button class="who" data-a="who">${E(p.name)} ▾</button><div class="lvl"><b>${LEVELS[l-1][1]}</b>רמה ${l}${p.knees?' · ברכיים':''}</div></div>`}
+function vToday(){const p=P(),t=today(),d=S.days[t],c=counts(d),g=dayGoals(),rest=isRest(p,t),ok=met(d),s=streakNow(p,S.days,t),b=[];
+  if(p.pending>0)b.push(['עברת רמה! מגיע לך תרגיל חדש.','לבחור','offer']);
+  if(new Date().getHours()>=20&&!ok&&!rest)b.push([`${g.reg>(c.reg||0)?`נשארו לך רק ${g.reg-(c.reg||0)} רגילות`:'נשארו לך רק התרגילים הנוספים'}${p.streak.n?` כדי לשמור על סטריק של ${p.streak.n}`:' להיום'}!`]);
+  if(dt(t)-dt(p.maxes[p.maxes.length-1].d)>=28*864e5)b.push(['עברו 4 שבועות. זמן לבדוק שיא.','לבדוק','max']);
+  if(msg)b.push([msg,'סגירה','hush']);if(failed)b.push(['השמירה האחרונה נכשלה.','לשמור שוב','resave']);
+  if(!alone&&!hush())b.push(['כדאי להוסיף את האפליקציה למסך הבית, כדי שהנתונים יישמרו.','איך?','install']);
+  const wt=weekTotal(p,S.days),extra=Object.entries(c).filter(([k])=>!(k in g));
+  return`<header class="top">${head()}<div class="in score"><div><div class="big">${c.reg||0}</div><p class="of">מתוך ${g.reg} ${p.knees?'על הברכיים':'רגילות'} היום</p></div><div class="fire"><b>${s}</b>${s===1?'יום':'ימים'}<br>ברצף</div></div>
+  <div class="lanes">${Object.keys(g).map(k=>{const n=c[k]||0;return`<div class="lane${n>=g[k]?' ok':''}"><i style="width:${Math.min(100,n/g[k]*100)}%"></i><div class="in"><b>${ex(k).n}</b><span>${n}/${g[k]}</span><button data-a="add" data-v="${k}" aria-label="הוספת ${ex(k).n}">הוספה</button></div></div>`}).join('')}</div></header>
+  ${b.map(([x,y,a])=>`<div class="ban"><div class="in"><b>${E(x)}</b>${y?`<button data-a="${a}">${y}</button>`:''}</div></div>`).join('')}
+  <div class="in">${rest?'<p class="sec"><b>היום יום מנוחה.</b> הסטריק שמור. מה שתעשו בכל זאת נספר למטרה השבועית.</p>':''}
+  <section class="sec"><h2>מה עשית?</h2><form id="say" class="row n"><input type="text" class="g" id="saytext" aria-label="תיאור האימון" placeholder="15 רגיל ו-8 דימונד" autocomplete="off" value="${E(S.draft)}"><button class="go">רישום</button></form><p class="note" style="margin-top:8px">אפשר גם לדבר: לוחצים על המיקרופון במקלדת של הטלפון.</p><p class="err" id="sayerr" role="alert"></p></section>
+  <section class="sec"><h3>המטרה השבועית</h3>${p.wk.goal?`<div class="meter"><i style="width:${Math.min(100,wt/p.wk.goal*100)}%"></i></div><p>${wt} מתוך ${p.wk.goal} רגילות${p.wk.done?'. עמדת במטרה!':''}</p>`:'<p>השבוע הראשון שלך מתחיל ביום ראשון.</p>'}</section>
+  ${d?.entries.length?`<section class="sec"><h3>האימונים של היום</h3><ul>${d.entries.map((e,i)=>`<li class="row n"><span class="g">${Object.entries(e.items).map(([k,n])=>`${n} ${ex(k)?.n||''}`).join(', ')} <span class="note">${E(e.t)}</span></span><button data-a="del" data-v="${i}">מחיקה</button></li>`).join('')}</ul>${extra.length?'<p class="note">תרגילים שאינם במטרות של היום נשמרים, אבל לא נספרים בהן.</p>':''}</section>`:''}
+  <section class="sec"><button data-a="max" style="width:100%">בדיקת שיא ברצף</button></section></div>`}
+function chart(p){const m=p.maxes.filter(x=>x.k===p.knees),W=Math.min(648,document.documentElement.clientWidth-32),H=170;if(m.length<2)return`<p class="note">הגרף יופיע אחרי בדיקת השיא הבאה.</p>`;
+  const top=Math.max(...m.map(x=>x.n))*1.15||1,x=i=>24+i*(W-48)/(m.length-1),y=n=>H-26-n/top*(H-52);
+  return`<svg width="${W}" height="${H}" role="img" aria-label="שיא ברצף לאורך זמן"><g direction="ltr"><path fill="none" stroke="var(--track)" stroke-width="4" d="M${m.map((v,i)=>x(i)+' '+y(v.n)).join('L')}"/>${m.map((v,i)=>`<circle cx="${x(i)}" cy="${y(v.n)}" r="6" fill="var(--track)"/>${m.length<9||i===m.length-1?`<text x="${x(i)}" y="${y(v.n)-12}" text-anchor="middle" fill="var(--ink)" font-weight="700">${v.n}</text>`:''}${i===0||i===m.length-1?`<text x="${x(i)}" y="${H-4}" text-anchor="middle" fill="var(--mute)" font-size="13">${+v.d.slice(8)}.${+v.d.slice(5,7)}</text>`:''}`).join('')}</g></svg>`}
+function vStats(){const p=P(),t=today(),w=weekStart(t),l=levelOf(best(p)),wd=DAYS.map((_,i)=>{const d=S.days[plus(w,i)];return[counts(d).reg||0,met(d)]}),mx=Math.max(1,...wd.map(x=>x[0])),nx=LEVELS[l];
+  return`<header class="top" style="padding-bottom:18px">${head()}</header><div class="in"><section class="sec"><div class="stats"><div><b>${best(p)}</b>שיא ברצף</div><div><b>${p.streak.best}</b>הסטריק הארוך ביותר</div><div><b>${p.weeks}</b>שבועות מוצלחים</div><div><b>${Object.values(S.days).reduce((a,d)=>a+(counts(d).reg||0),0)}</b>${p.knees?'על הברכיים':'רגילות'} בסך הכול</div></div></section>
+  <section class="sec"><h2>השבוע</h2><div class="week">${wd.map(([n,o],i)=>`<div class="${o?'ok':''}"><span>${n||''}</span><i style="height:${n/mx*90}px"></i>${DAYS[i]}</div>`).join('')}</div></section>
+  <section class="sec"><h2>השיא לאורך זמן</h2>${chart(p)}<div class="row" style="margin-top:10px"><button class="go" data-a="max">בדיקת שיא</button>${p.maxes[p.maxes.length-1].u?'<button data-a="undomax">ביטול הבדיקה האחרונה</button>':''}</div></section>
+  <section class="sec"><h2>הרמות</h2>${nx?`<p style="margin-bottom:10px">עוד ${nx[0]-best(p)} ברצף ומגיעים ל-${nx[1]}.</p>`:''}<ul class="steps">${LEVELS.map(([m,n],i)=>`<li class="${i+1<l?'done':i+1===l?'now':''}"><span>${i+1}. <bdi>${n}</bdi></span><bdi>${LEVELS[i+1]?`${m}–${LEVELS[i+1][0]-1}`:m+'+'}</bdi></li>`).join('')}</ul></section></div>`}
+function vLib(){const p=P(),l=levelOf(best(p));return`<header class="top" style="padding-bottom:18px">${head()}</header><div class="in"><section class="sec"><h2>16 תרגילים</h2><p>הגוף ישר מהראש ועד העקבים, הבטן אסופה והירידה מבוקרת. ברוב התרגילים אפשר להוריד ברכיים. אם כואב, עוצרים.</p><p class="note" style="margin-top:6px">אפשר לצרף סרטון לכל תרגיל. הסרטון נשמר רק במכשיר הזה ולא עולה לאינטרנט.</p><input type="file" id="vfile" accept="video/*" hidden><p class="err" id="verr" role="alert"></p><ul class="lib">${EX.map(e=>{const has=e.id==='reg'||p.extras.some(x=>x.id===e.id);return`<li><h3>${e.n}${e.s?` <bdi style="font-size:20px">${e.s}</bdi>`:''}</h3><p class="tag">${TIER[e.t]} · ${has?'באימונים שלך':OPEN[e.t]<=l?'פתוח ברמה שלך':`נפתח ברמה ${OPEN[e.t]}`}</p><p>${e.h}</p><p><b>שרירים:</b> ${e.m}</p><div class="vid" data-vid="${e.id}"></div></li>`}).join('')}</ul></section></div>`}
+function vSet(){const p=P();return`<header class="top" style="padding-bottom:18px">${head()}</header><div class="in f"><section class="sec"><h2>ימי מנוחה</h2>${dayBtns(p.rest)}<p class="note" style="margin-top:8px">בוחרים 2 ימים. בחירה של יום שלישי מחליפה את הראשון.</p></section>
+  <section class="sec"><h2>סוג שכיבות הסמיכה</h2><div class="row n"><button class="g" data-a="mode" data-v="0" aria-pressed="${!p.knees}">רגילות</button><button class="g" data-a="mode" data-v="1" aria-pressed="${p.knees}">על הברכיים</button></div></section>
+  <section class="sec"><h2>התרגילים שלי</h2>${p.extras.length?`<ul>${p.extras.map(e=>`<li class="row n"><span class="g">${ex(e.id).n}, ${e.g} ביום</span><button data-a="drop" data-v="${e.id}">הסרה</button></li>`).join('')}</ul>`:'<p>תרגיל נוסף מצטרף בכל פעם שעוברים רמה, עד 5 תרגילים.</p>'}</section>
+  <section class="sec"><h2>הצלה חודשית</h2><p>${p.streak.saved.slice(0,7)===today().slice(0,7)?'כבר נוצלה החודש.':'זמינה. היא תשמור על הסטריק ביום הראשון שמפספסים החודש.'}</p></section>
+  <section class="sec"><h2>שמירה</h2><p>${mode==='db'?'הנתונים נשמרים בחשבון.':'הנתונים נשמרים רק בטלפון הזה. גיבוי שומר אותם גם אם מחליפים טלפון או מוחקים את האפליקציה.'}</p><div class="row" style="margin-top:10px"><button data-a="backup">שמירת גיבוי</button><button data-a="restore">טעינת גיבוי</button></div><input type="file" id="bfile" accept=".json,application/json" hidden><p class="err" id="berr" role="alert"></p><button class="txt err" data-a="rmp">מחיקת המתאמן ${E(p.name)}</button></section></div>`}
+let adding=false,picking=false;
+function draw(){const ae=document.activeElement?.id==='saytext';if($('#saytext'))S.draft=$('#saytext').value;
+  const p=P(),none=!Object.keys(S.people).length;$('#nav').hidden=!p||adding||picking;
+  if(adding||none)return start();if(!p||picking)return who();
+  app.innerHTML={today:vToday,stats:vStats,lib:vLib,set:vSet}[S.tab]();
+  document.querySelectorAll('nav button').forEach(b=>b.dataset.v===S.tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  if(S.tab==='lib')vids();if(ae)$('#saytext')?.focus()}
+
+/* סרטונים: נשמרים במכשיר הזה בלבד */
+const vdb=()=>new Promise((y,n)=>{const r=indexedDB.open('pushups-videos',1);r.onupgradeneeded=()=>r.result.createObjectStore('v');r.onsuccess=()=>y(r.result);r.onerror=()=>n(r.error)});
+const vreq=async(how,f)=>{const d=await vdb();try{return await new Promise((y,n)=>{const t=d.transaction('v',how),r=f(t.objectStore('v'));t.oncomplete=()=>y(r.result);t.onerror=t.onabort=()=>n(t.error)})}finally{d.close()}};
+let urls=[],vfor='';
+async function vids(){urls.forEach(u=>URL.revokeObjectURL(u));urls=[];let keys=[];try{keys=await vreq('readonly',s=>s.getAllKeys())}catch{}
+  for(const el of document.querySelectorAll('[data-vid]')){const id=el.dataset.vid,has=keys.includes(id);
+    el.innerHTML=`<div class="row"><button data-a="vadd" data-v="${id}">${has?'החלפת הסרטון':'הוספת סרטון'}</button>${has?`<button data-a="vdel" data-v="${id}">מחיקה</button>`:''}</div>`;
+    if(has)try{const b=await vreq('readonly',s=>s.get(id)),v=document.createElement('video');if(!el.isConnected)return;v.controls=v.loop=v.muted=v.playsInline=true;v.preload='metadata';v.src=URL.createObjectURL(b);urls.push(v.src);el.prepend(v)}catch{}}}
+document.addEventListener('change',async e=>{if(e.target.id!=='vfile')return;const f=e.target.files[0];e.target.value='';if(!f)return;const er=$('#verr');er.textContent='';
+  if(!f.type.startsWith('video/')){er.textContent='זה לא קובץ סרטון.';return}
+  try{await vreq('readwrite',s=>s.put(f,vfor));vids()}catch{er.textContent='הסרטון לא נשמר. אולי אין מספיק מקום פנוי במכשיר.'}});
+
+/* חלונות */
+const show=h=>{dlg.innerHTML=h;if(!dlg.open)dlg.showModal()};
+const bye='<button type="button" data-a="close">ביטול</button>';
+const opts=s=>EX.map(e=>`<option value="${e.id}"${e.id===s?' selected':''}>${e.n}</option>`).join('');
+const itemRow=(o,i)=>`<div class="row n"><input type="number" style="width:90px;flex:none" min="0" max="5000" inputmode="numeric" id="cn${i}" aria-label="כמות" value="${o.n}"><select id="ce${i}" aria-label="תרגיל">${opts(o.id)}</select></div>`;
+const askAdd=k=>{const left=Math.max(0,(dayGoals()[k]||0)-(counts(S.days[today()])[k]||0));show(`<form data-f="add" data-k="${k}"><h2>${ex(k).n}</h2><p>${ex(k).h}</p><p><b>שרירים:</b> ${ex(k).m}</p><label>כמה עשית?<input type="number" id="addn" min="1" max="5000" inputmode="numeric" required></label><div class="row">${[...new Set([5,10,left].filter(Boolean))].map(n=>`<button type="button" data-a="fill" data-v="${n}">${n}${n===left?' (להשלמה)':''}</button>`).join('')}</div><button class="go">רישום</button>${bye}</form>`);$('#addn').focus()};
+const askMax=(note='')=>{modeTo=null;show(`<form data-f="max"><h2>בדיקת שיא</h2><p>${note||'מתחממים, ואז עושים כמה שאפשר ברצף ובתנוחה טובה. אם כואב, עוצרים.'}</p><label>כמה עשית ברצף ${P().knees?'על הברכיים':'(רגילות)'}?<input type="number" id="maxn" min="0" max="1000" inputmode="numeric" required></label><button class="go">שמירת השיא</button>${bye}</form>`);$('#maxn').focus()};
+function askOffer(){const p=P(),o=offers(p);if(!o.length||p.pending<1){p.pending=0;saveP();dlg.close();return draw()}
+  show(`<div class="f"><h2>איזה תרגיל מצטרף?</h2><div class="pick">${o.map(e=>`<button data-a="take" data-v="${e.id}"><b>${e.n}</b> · ${TIER[e.t]}<small>${e.h} מתחילים עם ${START[e.t]} ביום.</small></button>`).join('')}</div>${p.extras.length>=5?'<button data-a="skip">להישאר עם התרגילים שלי</button>':''}${bye}</div>`)}
+const queue=[];
+function cheer(){const c=queue.shift();if(!c){party.hidden=true;party.innerHTML='';if(P()?.pending>0)askOffer();return}
+  const col=['#d9411e','#fff','#241613','#ff8a5c'];party.hidden=false;party.innerHTML=`${still?'':Array.from({length:c[2]||26},(_,i)=>`<s style="left:${Math.random()*100}%;background:${col[i%4]};animation-delay:-${Math.random()*2.6}s"></s>`).join('')}<h2>${c[0]}</h2><p>${c[1]}</p>${fig('#241613','#d9411e')}<button data-a="cheer">${queue.length?'ממשיכים':'יש!'}</button>`;party.querySelector('button').focus()}
+function events(ev){const p=P(),n=streakNow(p,S.days,today());for(const e of ev){
+  if(e==='day')queue.push(['עמדת במטרה!',`${E(p.name)}, כל המטרות של היום מאחוריך. ${n===1?'הסטריק התחיל.':`${n} ימים ברצף.`}`,22]);
+  if(e==='streak')queue.push([`${n} ימים ברצף!`,'סטריק כזה בונים רק עם התמדה.',50]);
+  if(e==='week')queue.push(['איזה שבוע!',`השלמת ${p.wk.goal} שכיבות סמיכה. בשבוע הבא המטרות עולות קצת.`,60])}}
+function log(items){const t=today(),p=P(),b=met(S.days[t]),d=S.days[t]??={entries:[]},n=new Date();d.entries.push({t:pad(n.getHours())+':'+pad(n.getMinutes()),items});finish(settle(p,S.days,t,b))}
+function finish(ev){saveD();saveP();events(ev);draw();if(queue.length)cheer()}
+const sync=()=>{const t=today(),d=S.days[t];if(!d)return saveP(),draw();finish(settle(P(),S.days,t,met(d)))};
+
+const act={
+ vadd:v=>{vfor=v;$('#vfile').click()},vdel:async v=>{try{await vreq('readwrite',s=>s.delete(v))}catch{}vids()},
+ install:()=>{if(ask){ask.prompt();ask=null;return}show(`<div class="f"><h2>הוספה למסך הבית</h2><p>${ios?'פותחים את הקישור בספארי, לוחצים על כפתור השיתוף (ריבוע עם חץ למעלה) ובוחרים "הוסף למסך הבית".':'פותחים את הקישור בכרום, לוחצים על שלוש הנקודות ובוחרים "הוספה למסך הבית" או "התקנת האפליקציה".'}</p><p>באייפון האפליקציה במסך הבית שומרת נתונים בנפרד מהדפדפן, אז כדאי להוסיף לפני שמתחילים.</p><button data-a="noinstall">לא להזכיר שוב</button>${bye}</div>`)},
+ noinstall:()=>{try{localStorage.setItem(K+'-hush','1')}catch{}dlg.close();draw()},
+ backup:()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(local())],{type:'application/json'}));a.download=`pushups-${today()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000)},
+ restore:()=>$('#bfile').click(),
+ restore2:()=>{localStorage.setItem(K,JSON.stringify(pend));pend=null;dlg.close();S.id=null;boot()},
+ tab:v=>{S.tab=v;draw();scrollTo(0,0)},who:()=>{picking=true;draw()},open:v=>{picking=false;msg='';S.draft='';if($('#saytext'))$('#saytext').value='';openP(v).catch(oops)},newp:()=>{q=null;adding=true;draw()},cancelq:()=>{adding=false;q=null;draw()},retry:()=>boot(),
+ knees:v=>{keepQ();q.knees=v==='1';start()},
+ rest:v=>{if(adding||!P()){keepQ();q.rest=pressRest(q.rest,+v);return start()}const p=P(),r=pressRest(p.rest,+v);if(r.length<2)return;p.rest=r;saveP();draw()},
+ add:askAdd,fill:v=>{$('#addn').value=v},max:()=>askMax(),offer:askOffer,close:()=>dlg.close(),hush:()=>{msg='';draw()},
+ resave:()=>{failed=false;saveP();if(S.days[today()])saveD();draw()},
+ del:v=>{const t=today(),d=S.days[t],b=met(d);d.entries.splice(+v,1);finish(settle(P(),S.days,t,b))},
+ undomax:()=>{if(undoMax(P()))sync()},
+ mode:v=>{const p=P(),k=v==='1';if(p.knees===k)return;p.knees=k;if(!p.maxes.some(m=>m.k===k)){askMax('כדי להחליף סוג, בודקים קודם שיא חדש.');modeTo=k;p.knees=!k;return}p.reg=base(best(p));sync()},
+ drop:v=>{P().extras=P().extras.filter(e=>e.id!==v);sync()},
+ take:v=>{const p=P();if(p.extras.length>=5)return show(`<div class="f"><h2>את מה מחליפים?</h2><div class="pick">${p.extras.map(e=>`<button data-a="swap" data-v="${e.id}" data-n="${v}">${ex(e.id).n}</button>`).join('')}</div>${bye}</div>`);addExtra(p,v);taken()},
+ swap:(v,b)=>{addExtra(P(),b.dataset.n,v);taken()},skip:()=>{P().pending=0;dlg.close();saveP();draw()},
+ cheer,rmp:()=>show(`<div class="f"><h2>למחוק את ${E(P().name)}?</h2><p>כל האימונים, הרמה והסטריק יימחקו ואי אפשר יהיה לשחזר אותם.</p><button class="err" data-a="rmp2">למחוק הכול</button>${bye}</div>`),
+ rmp2:()=>{const id=S.id;for(const d in S.days)save(`people/${id}/days/${d}`,null);save('people/'+id,null);delete S.people[id];S.id=null;S.days={};S.tab='today';dlg.close();draw()}};
+const taken=()=>{sync();P().pending>0?askOffer():dlg.close()};
+let pend=null;
+document.addEventListener('change',async e=>{if(e.target.id!=='bfile')return;try{const o=JSON.parse(await e.target.files[0].text()),v=Object.entries(o);
+  if(!v.some(([k])=>/^people\/\w+$/.test(k))||!v.every(([k,x])=>/^people\/\w+(\/days\/\d{4}-\d\d-\d\d)?$/.test(k)&&(k.includes('/days/')?Array.isArray(x.entries):Array.isArray(x.maxes)&&Array.isArray(x.extras)&&x.wk&&x.streak)))throw 0;
+  pend=o;show(`<div class="f"><h2>לטעון את הגיבוי?</h2><p>הנתונים שבגיבוי יחליפו את כל מה ששמור עכשיו בטלפון הזה.</p><button class="go" data-a="restore2">לטעון</button>${bye}</div>`)}catch{$('#berr').textContent='זה לא קובץ גיבוי של האפליקציה.'}});
+const keepQ=()=>{q={...q,name:$('#qname').value,max:$('#qmax').value,goal:$('#qgoal').value}};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)act[b.dataset.a](b.dataset.v,b)});
+document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
+ if(f.id==='quiz'){keepQ();const n=q.name.trim(),m=parseInt(q.max,10);if(!n||!(m>=0)||q.rest.length!==2){$('#qerr').textContent=q.rest.length!==2?'צריך לבחור 2 ימי מנוחה.':'צריך למלא שם וכמות.';return}
+  const id='p'+Date.now().toString(36);S.people[id]=newPerson({name:n,knees:!!q.knees,goal:q.goal,rest:q.rest,max:m},today());S.id=id;S.days={};S.tab='today';S.draft='';adding=picking=false;q=null;try{localStorage.setItem(K+'-who',id)}catch{}saveP();draw();scrollTo(0,0)}
+ if(f.id==='say'){const r=parse($('#saytext').value);if(!r.length){$('#sayerr').textContent='לא מצאתי כמות. נסו למשל: 15 רגיל ו-8 דימונד.';return}
+  show(`<form data-f="ok" data-n="${r.length}"><h2>הבנתי נכון?</h2>${r.map(itemRow).join('')}<button class="go">כן, לרשום</button>${bye}</form>`)}
+ if(f.dataset.f==='ok'){const it={};for(let i=0;i<+f.dataset.n;i++){const n=parseInt($('#cn'+i).value,10),k=$('#ce'+i).value;if(n>0)it[k]=(it[k]||0)+n}dlg.close();if(!Object.keys(it).length)return;$('#saytext').value='';S.draft='';log(it)}
+ if(f.dataset.f==='add'){const n=parseInt($('#addn').value,10);if(n>0){dlg.close();log({[f.dataset.k]:n})}}
+ if(f.dataset.f==='max'){const n=parseInt($('#maxn').value,10),p=P();if(!(n>=0))return;const sw=modeTo;modeTo=null;if(sw!==null)p.knees=sw;dlg.close();const r=addMax(p,n,today());if(sw!==null)p.reg=base(n);
+  if(r.up)queue.push([`<bdi>${LEVELS[r.level-1][1]}</bdi>`,`עלית לרמה ${r.level} עם ${n} ברצף. בחירת תרגיל חדש מחכה לך.`,60]);else if(r.record&&sw===null)queue.push(['שיא חדש!',`${n} ברצף. המטרה היומית שלך היא עכשיו ${p.reg}.`,40]);
+  sync();if(queue.length&&party.hidden)cheer()}});
+let seen=today();const wake=()=>{if(document.hidden||dlg.open||!party.hidden||adding||picking||!S.id)return;if(mode==='db'&&!failed)chain.then(()=>load()).catch(()=>{});else tick()};
+document.addEventListener('visibilitychange',wake);
+setInterval(()=>{if(today()!==seen){seen=today();if(!dlg.open)tick()}},30000);
+async function boot(){app.innerHTML='<div class="in sec"><p>טוען…</p></div>';
+  try{db=window.claude?.use?await window.claude.use('db'):null}catch{db=null}mode=db?'db':'local';
+  try{await load()}catch{oops()}}
+const hot=window.claude?.hot;document.addEventListener('input',()=>hot?.snapshot?.(()=>({id:S.id,tab:S.tab,draft:$('#saytext')?.value||'',q:$('#quiz')?(keepQ(),q):null,adding})));
+const begin=(d={})=>{S.id=d.id||null;S.tab=d.tab||'today';S.draft=d.draft||'';q=d.q||null;adding=!!d.adding;boot()};
+hot?.ready?hot.ready(begin):begin(hot?.data??{});
+}</script></body></html>
