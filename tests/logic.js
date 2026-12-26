@@ -21,7 +21,10 @@ let m=addMax(p,25,'2027-01-10');assert.deepStrictEqual(m,{record:true,up:2,level
 undoMax(p);assert.equal(p.reg,17);assert.equal(p.pending,0);
 addMax(p,12,'2027-01-10');assert.equal(offers(p).length,3);assert(offers(p).every(e=>e.t!==3&&e.t!==4));
 addExtra(p,'dia');assert.equal(p.pending,0);
-assert.deepStrictEqual(log('2027-01-10',p.reg),[]);assert.deepStrictEqual(log('2027-01-10',6,'dia'),['day']);
+const T='2027-01-10';assert.deepStrictEqual(log(T,p.reg-5),[]);assert.deepStrictEqual(log(T,2,'dia'),[]);assert.deepStrictEqual(log(T,3,'mc'),[]);assert.deepStrictEqual(log(T,1,'mc'),['day']);
+assert.deepStrictEqual(['reg','dia','arc','one','mc'].map(k=>pointsOf({[k]:4})),[4,8,12,20,1]);
+// יום ישן שהושלם נשאר מושלם, יום ישן שלא הושלם עובר לנקודות
+let o1={goals:{reg:5,dia:2},entries:[{items:{reg:5,dia:2}}]},o2={goals:{reg:5,dia:2},entries:[{items:{reg:5}}]};assert(met(o1));assert(!upgrade(p,o1)&&o1.goals);assert(upgrade(p,o2)&&o2.goal===p.reg&&!o2.goals);
 assert(!LIVE.some(e=>e.id==='mil'));p=mk(12);p.extras=[{id:'mil',g:6},{id:'dia',g:6}];let dd={entries:[],goals:{reg:18,mil:6,dia:6}};
-assert(retire(p,dd));assert.equal(p.extras.length,1);assert.equal(p.pending,1);assert(!('mil'in dd.goals));assert(!retire(p,dd));assert(!offers(p).some(e=>e.id==='mil'));
+assert(upgrade(p,dd));assert.equal(p.extras.length,1);assert.equal(p.pending,1);assert.equal(dd.goal,p.reg);assert(!upgrade(p,dd));assert(!offers(p).some(e=>e.id==='mil'));
 console.log('ok');`);

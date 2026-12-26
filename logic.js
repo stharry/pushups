@@ -20,7 +20,7 @@ const EX=[
 {id:'one',m:'יד אחורית, חזה, כתף, ובטן לייצוב',n:'יד אחת',t:4,h:'רגליים רחבות ויד אחת מתחת לחזה, בלי לסובב את הגוף.',a:['על יד אחת','ביד אחת','יד אחת']}];
 /* off: תרגיל שהוסר. נשאר כאן כדי שאימונים ישנים יוצגו */
 const LIVE=EX.filter(e=>!e.off);
-const TIER=['בתנועה','קל','בינוני','קשה','קשה מאוד'],START=[20,10,6,4,2],STEP=[4,2,1,1,1],OPEN=[2,1,2,4,6];
+const TIER=['בתנועה','קל','בינוני','קשה','קשה מאוד'],WORTH=[.25,1,2,3,5],OPEN=[2,1,2,4,6];
 const ex=id=>EX.find(e=>e.id===id);
 const pad=n=>String(n).padStart(2,'0'),iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const dt=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
@@ -30,15 +30,18 @@ const levelOf=n=>{let l=0;LEVELS.forEach(([m],i)=>{if(n>=m)l=i});return l+1};
 const best=p=>Math.max(0,...p.maxes.filter(m=>m.k===p.knees).map(m=>m.n));
 const base=n=>3*Math.max(1,Math.ceil(n/2));
 const counts=d=>{const c={};for(const e of d?.entries||[])for(const k in e.items)c[k]=(c[k]||0)+e.items[k];return c};
-const goalsOf=p=>({reg:p.reg,...Object.fromEntries(p.extras.map(e=>[e.id,e.g]))});
-const met=d=>{if(!d?.goals)return false;const c=counts(d);return Object.keys(d.goals).every(k=>(c[k]||0)>=d.goals[k])};
+/* נקודות: כל חזרה שווה לפי הקושי. בתרגילי תנועה 4 חזרות הן נקודה. p.reg היא המטרה היומית בנקודות */
+const worth=id=>WORTH[ex(id).t],pointsOf=c=>Math.floor(Object.keys(c).reduce((t,k)=>t+c[k]*worth(k),0)),points=d=>pointsOf(counts(d));
+const worthText=id=>{const w=worth(id);return w<1?`${1/w} חזרות = נקודה`:w===1?'כל חזרה = נקודה':`כל חזרה = ${w} נקודות`};
+/* ימים ישנים נשמרו עם goals, מטרה לכל תרגיל */
+const met=d=>{if(d?.goal>0)return points(d)>=d.goal;if(!d?.goals)return false;const c=counts(d);return Object.keys(d.goals).every(k=>(c[k]||0)>=d.goals[k])};
 const isRest=(p,s)=>p.rest.includes(dow(s));
 function newPerson(o,today){
   const s=weekStart(today);let left=0;for(let d=today;weekStart(d)===s;d=plus(d,1))if(!o.rest.includes(dow(d)))left++;
   const reg=base(o.max),l=levelOf(o.max);
   return{name:o.name,knees:o.knees,goal:o.goal,rest:o.rest,maxes:[{d:today,n:o.max,k:o.knees}],reg,extras:[],top:l,pending:0,start:today,
     streak:{n:0,best:0,upto:plus(today,-1),saved:''},wk:{s,goal:reg*left,done:false},weeks:0}}
-const weekTotal=(p,days)=>Object.entries(days).reduce((t,[k,d])=>t+(k>=p.wk.s&&k<plus(p.wk.s,7)?counts(d).reg||0:0),0);
+const weekTotal=(p,days)=>Object.entries(days).reduce((t,[k,d])=>t+(k>=p.wk.s&&k<plus(p.wk.s,7)?points(d):0),0);
 /* סוגר ימים ושבועות שעברו. מחזיר מה השתנה */
 function roll(p,days,today){
   const out={changed:false,saved:'',lost:0,up:false},s=p.streak;
@@ -51,7 +54,7 @@ function roll(p,days,today){
   }
   const w=weekStart(today);
   if(p.wk.s<w){
-    if(p.wk.done){p.reg=Math.max(p.reg+1,Math.round(p.reg*1.1));p.extras.forEach(e=>e.g+=STEP[ex(e.id).t]);out.up=true}
+    if(p.wk.done){p.reg=Math.max(p.reg+1,Math.round(p.reg*1.1));out.up=true}
     p.wk={s:w,goal:p.reg*(7-p.rest.length),done:false};out.changed=true;
   }
   return out}
@@ -59,7 +62,7 @@ const streakNow=(p,days,today)=>p.streak.n+(!isRest(p,today)&&met(days[today])?1
 /* מעדכן את היום והשבוע אחרי כל שינוי ומחזיר אילו חגיגות מגיעות */
 function settle(p,days,today,before){
   const d=days[today],ev=[];
-  if(d&&!(before&&met(d)))d.goals=goalsOf(p);
+  if(d&&!(before&&met(d))){d.goal=p.reg;delete d.goals}
   const now=met(d);
   if(now&&!before&&!isRest(p,today)){ev.push('day');const n=streakNow(p,days,today);p.streak.best=Math.max(p.streak.best,n);if([7,30,100].includes(n))ev.push('streak')}
   const w=p.wk.goal>0&&weekTotal(p,days)>=p.wk.goal;
@@ -75,10 +78,13 @@ function addMax(p,n,today){
 function undoMax(p){const m=p.maxes[p.maxes.length-1];if(!m?.u)return false;p.maxes.pop();Object.assign(p,m.u);return true}
 /* 3 הצעות: קודם הקשים ביותר שכבר פתוחים ברמה */
 const offers=p=>{const l=levelOf(best(p));return LIVE.filter(e=>e.id!=='reg'&&OPEN[e.t]<=l&&!p.extras.some(x=>x.id===e.id)).sort((a,b)=>OPEN[b.t]-OPEN[a.t]).slice(0,3)};
-function addExtra(p,id,swap){if(swap)p.extras=p.extras.filter(e=>e.id!==swap);if(p.extras.length>=5||p.extras.some(e=>e.id===id))return false;p.extras.push({id,g:START[ex(id).t]});p.pending=Math.max(0,p.pending-1);return true}
+function addExtra(p,id,swap){if(swap)p.extras=p.extras.filter(e=>e.id!==swap);if(p.extras.length>=5||p.extras.some(e=>e.id===id))return false;p.extras.push({id});p.pending=Math.max(0,p.pending-1);return true}
 
-/* מי שהתאמן בתרגיל שהוסר מקבל בחירה חדשה במקומו */
-function retire(p,d){const n=p.extras.filter(e=>ex(e.id).off).length;if(!n)return false;p.extras=p.extras.filter(e=>!ex(e.id).off);p.pending+=n;if(d?.goals)for(const k in d.goals)if(ex(k).off)delete d.goals[k];return true}
+/* מתאים נתונים ישנים לכללים של היום: תרגיל שהוסר מוחלף בבחירה חדשה, ויום שעוד לא הושלם עובר לנקודות */
+function upgrade(p,d){let ch=false;const n=p.extras.filter(e=>ex(e.id).off).length;
+  if(n){p.extras=p.extras.filter(e=>!ex(e.id).off);p.pending+=n;ch=true}
+  if(d?.goals&&!met(d)){d.goal=p.reg;delete d.goals;ch=true}
+  return ch}
 
 const L='[א-תa-z]',ONES={אחת:1,אחד:1,שתיים:2,שתים:2,שניים:2,שתי:2,שני:2,שלוש:3,שלושה:3,ארבע:4,ארבעה:4,חמש:5,חמישה:5,שש:6,שישה:6,שבע:7,שבעה:7,שמונה:8,תשע:9,תשעה:9,עשר:10,עשרה:10},TENS={עשרים:20,שלושים:30,ארבעים:40,חמישים:50,שישים:60,שבעים:70,שמונים:80,תשעים:90,מאה:100};
 const word=(k,pre='ו?ב?')=>new RegExp(`(?<!${L})${pre}(?:${k})(?!${L})`,'gi');
